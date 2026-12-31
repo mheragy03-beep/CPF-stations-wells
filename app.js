@@ -67,7 +67,7 @@ function working(rows){return rows.filter(r=>classify(r)[0]==='work')}
 function section(title,rows,note,totalRows,totalLabel){
   return `<h2>${title}</h2><p class="muted">${note}</p>${counts(rows)}${table(rows)}${totals(totalRows||working(rows),totalLabel||'إجمالي الشغالة')}`;
 }
-const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر']];
+const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل']];
 function nav(){
   const h=location.hash||'#/';
   $('#nav').innerHTML=NAV.map(([u,t])=>`<a href="${u}" class="${h===u||(u!=='#/'&&h.startsWith(u))?'active':''}">${t}</a>`).join('');
@@ -79,6 +79,7 @@ function home(){
     ['#/tanks','مجموعة IS-99 وIS-7',[...D.is99,...D.is7],'برّه قوة المحطة، كل مجموعة بإجماليها'],
     ['#/blocks','البلوكات (14)',D.blocks.filter(r=>r.recordDate===D.meta.data_date),'الحالة الحالية لسجل أحدث تاريخ فقط'],
     ['#/top30','أفضل 30 بئر',D.top30.map(r=>({...r,water:r.water,group:r.station})),'قائمة واحدة بلا تصنيف محطة 2/3'],
+    ['#/srp','آبار SRP في الحقل',D.srp_field.filter(r=>r.recordDate===D.meta.data_date),'كل آبار SRP الحقل '+D.srp_field.length+' بئرًا — غير لوح SRP الـ11 بتاع محطة 2، والسجل القديم برّه الإنتاج الحالي'],
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
@@ -121,11 +122,17 @@ function top30Page(){
   <div class="tablewrap">${table(rows,{rank:true}).replace('<div class="tablewrap">','').replace(/<\/div>$/,'')}</div>
   ${totals(rows,'إجمالي أفضل 30')}`;
 }
+function srpPage(){
+  const cur=D.srp_field.filter(r=>r.recordDate===D.meta.data_date);
+  const work=cur.filter(r=>r.status==='Producer'&&r.bfpd>0);
+  return `<h2>آبار SRP في الحقل</h2><p class="muted">كل آبار SRP في الحقل: <b>${D.srp_field.length} بئرًا</b>، منها ${cur.length} بسجل حديث بتاريخ البيانات ${D.meta.data_date_ar} و${work.length} شغالة فعليًا، و${D.srp_field.length-cur.length} سجلها قديم بآخر حالة وتاريخه وبرّه الإنتاج الحالي. ده برتشن الحقل كله، غير لوح SRP الـ11 بتاع محطة 2. المصدر Scimitar قراءة فقط (وحدة SRP مسجلة للبئر).</p>
+  ${counts(cur)}${table(D.srp_field)}${totals(work,'إجمالي الشغالة حاليًا')}`;
+}
 function searchPage(q){
   const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
   const nq=norm(q);
   const all=[...D.cpf2,...D.cpf3,...D.is99,...D.is7,
-    ...D.blocks.map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block}))];
+    ...D.blocks.map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})),...D.srp_field.map(r=>({...r,group:'SRP الحقل'}))];
   const seen=new Set(),hits=[];
   for(const r of all){
     const aliases=[r.name,r.name.replace(/^CS-/,'CSS-'),r.name.replace(/^IS-/,'ISS-'),r.name.replace(/^CSS-/,'CS-'),r.name.replace(/^ISS-/,'IS-')];
@@ -148,6 +155,7 @@ function render(){
   else if(h==='#/blocks')html=blocksPage();
   else if(h.startsWith('#/block/'))html=blockPage(decodeURIComponent(h.slice(8)));
   else if(h==='#/top30')html=top30Page();
+  else if(h==='#/srp')html=srpPage();
   else if(h.startsWith('#/search/'))html=searchPage(decodeURIComponent(h.slice(9)));
   else html=home();
   $('#app').innerHTML=html;
