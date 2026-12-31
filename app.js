@@ -8,6 +8,7 @@ $('#alarmBtn').onclick=()=>setAlarm(!document.body.classList.contains('alarms-on
 setAlarm((()=>{try{return localStorage.getItem(alarmKey)==='1'}catch(e){return false}})());
 
 function classify(r){
+  if(r.awaiting_rates)return['waiting','تشغيل — معدلاتها لسه ما ظهرتش'];
   const s=(r.status||'').toLowerCase();
   if(s.includes('steaming'))return['steam','بيتحقن'];
   if(s.includes('venting'))return['vent','بيفنت'];
@@ -17,7 +18,7 @@ function classify(r){
   return['stop','واقف'];
 }
 function counts(rows){
-  const c={work:0,stop:0,steam:0,vent:0,soak:0,basin:0};
+  const c={work:0,stop:0,steam:0,vent:0,soak:0,basin:0,waiting:0};
   rows.forEach(r=>c[classify(r)[0]]++);
   return `<div class="counts">
     <span class="chip c-work">🟢 شغال ${c.work}</span>
@@ -26,6 +27,7 @@ function counts(rows){
     <span class="chip c-vent">🟣 بيفنت ${c.vent}</span>
     ${c.soak?`<span class="chip c-soak">🟡 Soaking ${c.soak}</span>`:''}
     ${c.basin?`<span class="chip c-soak">🟡 على حوض ${c.basin}</span>`:''}
+    ${c.waiting?`<span class="chip c-wait">🔵 تشغيل — انتظار معدلات ${c.waiting}</span>`:''}
   </div>`;
 }
 function totals(rows,label){
@@ -49,8 +51,8 @@ function table(rows,opts={}){
     </tr></thead><tbody>${rows.map((r,i)=>{
       const[k,word]=classify(r);
       return `<tr><td class="num">${i+1}</td><td class="name">${r.name}</td><td>${tag(r)}</td>
-      <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.status||''}${stale(r)?' · سجل قديم '+r.recordDate:''}</small></td>
-      <td>${fmt(r.bfpd)}</td><td>${fmt(r.bopd)}</td><td>${fmt(r.water??r.bwpd)}</td><td>${fmt(r.wc)}</td>
+      <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.awaiting_rates?(r.awaiting_note||r.status||''):((r.status||'')+(stale(r)?' · سجل قديم '+r.recordDate:''))}</small></td>
+      <td>${r.awaiting_rates?'—':fmt(r.bfpd)}</td><td>${r.awaiting_rates?'—':fmt(r.bopd)}</td><td>${r.awaiting_rates?'—':fmt(r.water??r.bwpd)}</td><td>${r.awaiting_rates?'—':fmt(r.wc)}</td>
       <td>${r.temp==null?'—':fmt(r.temp,0)}</td><td>${r.whp==null||r.whp===''?'—':r.whp}</td>
       <td>${r.injP==null?'—':r.injP}</td><td>${r.steam==null?'—':fmt(r.steam,0)}</td>
       ${opts.rank?`<td>${comp(r)}</td>`:''}</tr>`}).join('')}
@@ -68,7 +70,7 @@ function section(title,rows,note,totalRows,totalLabel){
   return `<h2>${title}</h2><p class="muted">${note}</p>${counts(rows)}${table(rows)}${totals(totalRows||working(rows),totalLabel||'إجمالي الشغالة')}`;
 }
 const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي']];
-function highWcRows(){return D.blocks.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&r.bfpd>0&&(r.wc||0)>=90).map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})).sort((a,b)=>(b.wc-a.wc)||((b.water||0)-(a.water||0)))}
+function highWcRows(){return D.blocks.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0&&(r.wc||0)>=90).map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})).sort((a,b)=>(b.wc-a.wc)||((b.water||0)-(a.water||0)))}
 function nav(){
   const h=location.hash||'#/';
   $('#nav').innerHTML=NAV.map(([u,t])=>`<a href="${u}" class="${h===u||(u!=='#/'&&h.startsWith(u))?'active':''}">${t}</a>`).join('');
@@ -92,7 +94,7 @@ function home(){
 function blocksPage(){
   const names=[...new Set(D.blocks.map(r=>r.block))];
   const prev=D.blocks_previous.wells;
-  const curTot=b=>{const rows=D.blocks.filter(r=>r.block===b&&r.recordDate===D.meta.data_date&&r.status==='Producer'&&!((r.manual_status||'').includes('wo')));return[rows.length,rows.reduce((a,r)=>a+r.bfpd,0),rows.reduce((a,r)=>a+r.bopd,0)]};
+  const curTot=b=>{const rows=D.blocks.filter(r=>r.block===b&&r.recordDate===D.meta.data_date&&r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0);return[rows.length,rows.reduce((a,r)=>a+r.bfpd,0),rows.reduce((a,r)=>a+r.bopd,0)]};
   const prevTot=b=>{const rows=prev.filter(r=>r.block===b&&r.recordDate===D.blocks_previous.date&&r.status==='Producer');return[rows.reduce((a,r)=>a+r.bfpd,0),rows.reduce((a,r)=>a+r.bopd,0)]};
   const ind=(now,before)=>{const d=now-before;return d>0.05?`<span class="up">▲ +${fmt(d)}</span>`:d<-0.05?`<span class="down">▼ ${fmt(d)}</span>`:`<span class="eq">■ 0.0</span>`};
   const all=D.blocks.filter(r=>r.recordDate===D.meta.data_date);
@@ -109,7 +111,7 @@ function blocksPage(){
 }
 function blockPage(b){
   const rows=D.blocks.filter(r=>r.block===b).map(r=>({...r,water:r.bwpd,group:'بلوك '+b}));
-  const cur=rows.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer');
+  const cur=rows.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0);
   return `<p><a href="#/blocks">← كل البلوكات</a></p>`+section('بلوك '+b,rows,'السجل القديم بآخر حالة وتاريخه وبرّه الإنتاج الحالي.',cur,'إجمالي الشغالة حاليًا');
 }
 function top30Page(){
@@ -126,7 +128,7 @@ function top30Page(){
 }
 function srpPage(){
   const cur=D.srp_field.filter(r=>r.recordDate===D.meta.data_date);
-  const work=cur.filter(r=>r.status==='Producer'&&r.bfpd>0);
+  const work=cur.filter(r=>r.status==='Producer'&&!r.awaiting_rates&&r.bfpd>0);
   return `<h2>آبار SRP في الحقل</h2><p class="muted">كل آبار SRP في الحقل: <b>${D.srp_field.length} بئرًا</b>، منها ${cur.length} بسجل حديث بتاريخ البيانات ${D.meta.data_date_ar} و${work.length} شغالة فعليًا، و${D.srp_field.length-cur.length} سجلها قديم بآخر حالة وتاريخه وبرّه الإنتاج الحالي. ده برتشن الحقل كله، غير لوح SRP الـ11 بتاع محطة 2. المصدر Scimitar قراءة فقط (وحدة SRP مسجلة للبئر).</p>
   ${counts(cur)}${table(D.srp_field)}${totals(work,'إجمالي الشغالة حاليًا')}`;
 }
@@ -155,7 +157,7 @@ function render(){
   const h=location.hash||'#/';
   let html;
   if(h==='#/'||h==='#')html=home();
-  else if(h==='#/cpf2')html=section('آبار محطة 2',D.cpf2,'القوة الحالية بعد رجوع East على محطة 2. الواقف وصفر الجروس معلّم ومخصوم من العدد والقوة، والأحواض الخمسة برّه القوة معلّمة.');
+  else if(h==='#/cpf2')html=section('آبار محطة 2',D.cpf2,'القوة الحالية بعد رجوع East على محطة 2. الواقف وصفر الجروس معلّم ومخصوم من العدد والقوة، والأحواض الخمسة برّه القوة معلّمة. IS-377 (ISS-377) رجع تشغيل على محطة 2 من غير معدلات لسه — ظاهر بعلامة انتظار معدلات وبرّه عدد الشغالة والقوة لحد ما تظهر معدلاته، ورجوعه مش زيادة إنتاج.');
   else if(h==='#/cpf3')html=section('آبار محطة 3',D.cpf3,'الآبار الأساسية الشغالة بعد خروج East كلها على محطة 2 — East صفر على محطة 3.');
   else if(h==='#/tanks')html=section('مجموعة IS-99',D.is99,'برّه قوة المحطة. العدد الظاهر هو الشغالة على التنك فعليًا.')
     +section('IS-7 لوحده',D.is7,'برّه قوة المحطة.');

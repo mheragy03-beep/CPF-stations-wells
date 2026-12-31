@@ -1,5 +1,5 @@
-const C='cpf-partitions-v5';
-const ASSETS=['./','index.html?v=5','styles.css?v=5','app.js?v=5','manifest.webmanifest','icon.svg'];
+const C='cpf-partitions-v6';
+const ASSETS=['./','index.html?v=6','styles.css?v=6','app.js?v=6','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
