@@ -28,5 +28,10 @@ body.alarms-on .lamp{box-shadow:0 0 10px 3px currentColor}
 .subs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .sub{border-radius:14px;padding:14px;font-weight:700}.sub.out{background:#fee2e2}.sub.in{background:#dcfce7}
 footer{text-align:center;color:#5b6b5f;padding:18px}
-@media(max-width:640px){.subs{grid-template-columns:1fr}h1{font-size:22px}}
+.card.srp{outline:3px solid #f97316}
+@media(max-width:640px){.subs{grid-template-columns:1fr}h1{font-size:22px}
+header{padding:12px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+nav a{text-align:center;padding:8px 4px;font-size:14px;line-height:1.35}
+.cards{grid-template-columns:1fr}}
 .l-basin{background:#eab308;color:#eab308}

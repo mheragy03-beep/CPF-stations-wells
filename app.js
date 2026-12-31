@@ -83,7 +83,7 @@ function home(){
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
-    return `<a class="card" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
+    return `<a class="card${u==='#/srp'?' srp':''}" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
     <div>جروس ${fmt(m3h(bf),2)} م³/ساعة · صافي زيت ${fmt(m3h(bo),2)} م³/ساعة</div>
     ${counts(rows)}<div class="muted">${note}</div></a>`}).join('')}</div>`;
 }
@@ -170,4 +170,11 @@ fetch('data.json?v='+Date.now()).then(r=>r.json()).then(d=>{
   render();
 }).catch(()=>{$('#app').textContent='حصلت مشكلة في تحميل البيانات، جرّب تفتح تاني.'});
 addEventListener('hashchange',()=>{if(D)render()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(refreshing)return;refreshing=true;location.reload();
+  });
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+    .then(reg=>reg.update()).catch(()=>{});
+}
