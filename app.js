@@ -44,11 +44,11 @@ function tag(r){
 function table(rows,opts={}){
   const stale=r=>r.recordDate&&r.recordDate!==D.meta.data_date;
   return `<div class="tablewrap"><table><thead><tr>
-    <th>البئر</th><th>المجموعة</th><th>الحالة</th><th>جروس BFPD</th><th>زيت BOPD</th><th>مياه BWPD</th>
+    <th>م</th><th>البئر</th><th>المجموعة</th><th>الحالة</th><th>جروس BFPD</th><th>زيت BOPD</th><th>مياه BWPD</th>
     <th>واتر كات %</th><th>حرارة °C</th><th>WHP</th><th>InjP</th><th>Cum. Steam</th>${opts.rank?'<th>مقارنة الزيت</th>':''}
-    </tr></thead><tbody>${rows.map(r=>{
+    </tr></thead><tbody>${rows.map((r,i)=>{
       const[k,word]=classify(r);
-      return `<tr><td class="name">${opts.rank?r.rank+' · ':''}${r.name}</td><td>${tag(r)}</td>
+      return `<tr><td class="num">${i+1}</td><td class="name">${r.name}</td><td>${tag(r)}</td>
       <td><span class="lamp l-${k}"></span><b>${word}</b><br><small class="muted">${r.status||''}${stale(r)?' · سجل قديم '+r.recordDate:''}</small></td>
       <td>${fmt(r.bfpd)}</td><td>${fmt(r.bopd)}</td><td>${fmt(r.water??r.bwpd)}</td><td>${fmt(r.wc)}</td>
       <td>${r.temp==null?'—':fmt(r.temp,0)}</td><td>${r.whp==null||r.whp===''?'—':r.whp}</td>
@@ -97,12 +97,12 @@ function blocksPage(){
   const ind=(now,before)=>{const d=now-before;return d>0.05?`<span class="up">▲ +${fmt(d)}</span>`:d<-0.05?`<span class="down">▼ ${fmt(d)}</span>`:`<span class="eq">■ 0.0</span>`};
   const all=D.blocks.filter(r=>r.recordDate===D.meta.data_date);
   let bf=0,bo=0,pbf=0,pbo=0;
-  const rowsHtml=names.map(b=>{const[c,g,o]=curTot(b);const[pg,po]=prevTot(b);bf+=g;bo+=o;pbf+=pg;pbo+=po;
-    return `<tr><td class="name"><a href="#/block/${b}">بلوك ${b}</a></td><td>${D.blocks.filter(r=>r.block===b).length}</td><td>${c}</td>
+  const rowsHtml=names.map((b,i)=>{const[c,g,o]=curTot(b);const[pg,po]=prevTot(b);bf+=g;bo+=o;pbf+=pg;pbo+=po;
+    return `<tr><td class="num">${i+1}</td><td class="name"><a href="#/block/${b}">بلوك ${b}</a></td><td>${D.blocks.filter(r=>r.block===b).length}</td><td>${c}</td>
     <td>${fmt(g)} ${ind(g,pg)}</td><td>${fmt(o)} ${ind(o,po)}</td></tr>`}).join('');
   return `<h2>البلوكات (14)</h2><p class="muted">الشغالة حاليًا: Producer وسجلها بتاريخ البيانات ${D.meta.data_ar||D.meta.data_date_ar}. المؤشرات مقارنة بـ${D.blocks_previous.date_ar}.</p>
   ${counts(all)}
-  <div class="tablewrap"><table><thead><tr><th>البلوك</th><th>كل الآبار</th><th>شغالة حاليًا</th><th>جروس BFPD</th><th>زيت BOPD</th></tr></thead>
+  <div class="tablewrap"><table><thead><tr><th>م</th><th>البلوك</th><th>كل الآبار</th><th>شغالة حاليًا</th><th>جروس BFPD</th><th>زيت BOPD</th></tr></thead>
   <tbody>${rowsHtml}</tbody></table></div>
   <div class="totals">إجمالي الحقل الحالي: جروس ${fmt(bf)} برميل/يوم (${fmt(m3h(bf),2)} م³/ساعة) ${ind(bf,pbf)} ·
   صافي زيت ${fmt(bo)} برميل/يوم (${fmt(m3h(bo),2)} م³/ساعة) ${ind(bo,pbo)}</div>`;
