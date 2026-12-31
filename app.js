@@ -67,7 +67,8 @@ function working(rows){return rows.filter(r=>classify(r)[0]==='work')}
 function section(title,rows,note,totalRows,totalLabel){
   return `<h2>${title}</h2><p class="muted">${note}</p>${counts(rows)}${table(rows)}${totals(totalRows||working(rows),totalLabel||'إجمالي الشغالة')}`;
 }
-const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل']];
+const NAV=[['#/','الرئيسية'],['#/cpf2','آبار محطة 2'],['#/cpf3','آبار محطة 3'],['#/tanks','IS-99 وIS-7'],['#/blocks','البلوكات'],['#/top30','أفضل 30 بئر'],['#/srp','آبار SRP في الحقل'],['#/highwc','آبار الواتر كات العالي']];
+function highWcRows(){return D.blocks.filter(r=>r.recordDate===D.meta.data_date&&r.status==='Producer'&&r.bfpd>0&&(r.wc||0)>=90).map(r=>({...r,water:r.bwpd,group:'بلوك '+r.block})).sort((a,b)=>(b.wc-a.wc)||((b.water||0)-(a.water||0)))}
 function nav(){
   const h=location.hash||'#/';
   $('#nav').innerHTML=NAV.map(([u,t])=>`<a href="${u}" class="${h===u||(u!=='#/'&&h.startsWith(u))?'active':''}">${t}</a>`).join('');
@@ -80,10 +81,11 @@ function home(){
     ['#/blocks','البلوكات (14)',D.blocks.filter(r=>r.recordDate===D.meta.data_date),'الحالة الحالية لسجل أحدث تاريخ فقط'],
     ['#/top30','أفضل 30 بئر',D.top30.map(r=>({...r,water:r.water,group:r.station})),'قائمة واحدة بلا تصنيف محطة 2/3'],
     ['#/srp','آبار SRP في الحقل',D.srp_field.filter(r=>r.recordDate===D.meta.data_date),'كل آبار SRP الحقل '+D.srp_field.length+' بئرًا — غير لوح SRP الـ11 بتاع محطة 2، والسجل القديم برّه الإنتاج الحالي'],
+    ['#/highwc','آبار الواتر كات العالي',highWcRows(),'الحقل كله — واتر كات 90% فأكثر، الشغالة بسجل حديث فقط ومرتبة بالواتر كات ثم المياه'],
   ];
   return `<div class="cards">${cards.map(([u,t,rows,note])=>{
     const w=working(rows);const bf=w.reduce((a,r)=>a+r.bfpd,0),bo=w.reduce((a,r)=>a+r.bopd,0);
-    return `<a class="card${u==='#/srp'?' srp':''}" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
+    return `<a class="card${u==='#/srp'?' srp':u==='#/highwc'?' highwc':''}" href="${u}"><h2>${t}</h2><div class="big">${w.length} بئر شغالة</div>
     <div>جروس ${fmt(m3h(bf),2)} م³/ساعة · صافي زيت ${fmt(m3h(bo),2)} م³/ساعة</div>
     ${counts(rows)}<div class="muted">${note}</div></a>`}).join('')}</div>`;
 }
@@ -128,6 +130,11 @@ function srpPage(){
   return `<h2>آبار SRP في الحقل</h2><p class="muted">كل آبار SRP في الحقل: <b>${D.srp_field.length} بئرًا</b>، منها ${cur.length} بسجل حديث بتاريخ البيانات ${D.meta.data_date_ar} و${work.length} شغالة فعليًا، و${D.srp_field.length-cur.length} سجلها قديم بآخر حالة وتاريخه وبرّه الإنتاج الحالي. ده برتشن الحقل كله، غير لوح SRP الـ11 بتاع محطة 2. المصدر Scimitar قراءة فقط (وحدة SRP مسجلة للبئر).</p>
   ${counts(cur)}${table(D.srp_field)}${totals(work,'إجمالي الشغالة حاليًا')}`;
 }
+function highWcPage(){
+  const rows=highWcRows();
+  return `<h2>آبار الواتر كات العالي</h2><p class="muted">الحقل كله: <b>${rows.length} بئرًا</b> واتر كاتها <b>90% فأكثر</b>، الشغالة بسجل حديث بتاريخ البيانات ${D.meta.data_date_ar} فقط، والواقفة والسجل القديم برّه. مرتبة بالواتر كات تنازليًا ثم المياه. ابحث عن أي بئر من خانة البحث فوق بالبادئتين.</p>
+  ${counts(rows)}${table(rows)}${totals(rows,'إجمالي '+rows.length+' بئرًا')}`;
+}
 function searchPage(q){
   const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
   const nq=norm(q);
@@ -156,6 +163,7 @@ function render(){
   else if(h.startsWith('#/block/'))html=blockPage(decodeURIComponent(h.slice(8)));
   else if(h==='#/top30')html=top30Page();
   else if(h==='#/srp')html=srpPage();
+  else if(h==='#/highwc')html=highWcPage();
   else if(h.startsWith('#/search/'))html=searchPage(decodeURIComponent(h.slice(9)));
   else html=home();
   $('#app').innerHTML=html;

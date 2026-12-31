@@ -1,4 +1,4 @@
-const C='cpf-partitions-v3';
+const C='cpf-partitions-v4';
 const ASSETS=['./','index.html?v=3','styles.css?v=3','app.js?v=3','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

@@ -35,3 +35,5 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 nav a{text-align:center;padding:8px 4px;font-size:14px;line-height:1.35}
 .cards{grid-template-columns:1fr}}
 .l-basin{background:#eab308;color:#eab308}
+
+.card.highwc{outline:3px solid #0284c7}
